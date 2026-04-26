@@ -2,15 +2,11 @@
 
 import { useState } from "react";
 
-interface Product {
-  name: string;
-  price: number;
-}
-
-export default function CheckoutButton({ product }: { product: Product }) {
+export default function CheckoutButton({ amount, disabled }: { amount: number; disabled?: boolean }) {
   const [loading, setLoading] = useState(false);
 
   const handleCheckout = async () => {
+    if (amount <= 0) return;
     setLoading(true);
 
     try {
@@ -26,7 +22,7 @@ export default function CheckoutButton({ product }: { product: Product }) {
       const response = await fetch('/api/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: product.price })
+        body: JSON.stringify({ amount })
       });
       const data = await response.json();
       
@@ -40,10 +36,10 @@ export default function CheckoutButton({ product }: { product: Product }) {
       // 3. Initialize Razorpay options
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_Si99oP6ySSUkGP",
-        amount: product.price * 100,
+        amount: amount * 100,
         currency: "INR",
         name: "QuickStore",
-        description: `Purchase of ${product.name}`,
+        description: `Order Total: ₹${amount}`,
         image: "https://your-logo-url.com/logo.png",
         order_id: data.order.id, // Using the order ID we just generated securely
         handler: async function (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) {
@@ -56,6 +52,8 @@ export default function CheckoutButton({ product }: { product: Product }) {
           
           if (verifyRes.ok) {
             alert(`Payment Successful & Verified! Payment ID: ${response.razorpay_payment_id}`);
+            // Typically clear cart here by dispatching event or callback
+            window.location.href = "/";
           } else {
             alert("Payment verification failed!");
           }
@@ -84,10 +82,10 @@ export default function CheckoutButton({ product }: { product: Product }) {
   return (
     <button
       onClick={handleCheckout}
-      disabled={loading}
-      className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors flex items-center gap-2"
+      disabled={loading || disabled || amount <= 0}
+      className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors flex justify-center items-center gap-2"
     >
-      {loading ? "Processing..." : "Buy Now"}
+      {loading ? "Processing..." : `Checkout (₹${amount})`}
     </button>
   );
 }
